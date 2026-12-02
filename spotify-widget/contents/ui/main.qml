@@ -190,6 +190,27 @@ PlasmoidItem {
         })
     }
 
+    // QML's XMLHttpRequest has no working timeout, and a request caught by a
+    // wifi drop can hang forever, leaving the widget frozen on the last track.
+    // Abort anything unfinished after 15s; the abort lands in the handler as
+    // status 0 and the next poll retries.
+    Component {
+        id: abortTimer
+        Timer {
+            property var xhr
+            interval: 15000
+            running: true
+            onTriggered: {
+                if (xhr.readyState !== XMLHttpRequest.DONE) xhr.abort()
+                destroy()
+            }
+        }
+    }
+    function sendWithTimeout(xhr, body) {
+        abortTimer.createObject(root, { xhr: xhr })
+        xhr.send(body)
+    }
+
     // ── Token management ────────────────────────────────────────────────────
     function refreshAccessToken(callback) {
         if (!clientId || !credentialsReady) {
@@ -215,7 +236,7 @@ PlasmoidItem {
                 console.error("Spotify Widget:", root.apiError)
             }
         }
-        xhr.send(
+        sendWithTimeout(xhr,
             "grant_type=refresh_token" +
             "&refresh_token=" + encodeURIComponent(refreshToken) +
             "&client_id=" + encodeURIComponent(clientId)
@@ -275,7 +296,7 @@ PlasmoidItem {
                     console.error("Spotify Widget:", root.apiError)
                 }
             }
-            xhr.send()
+            root.sendWithTimeout(xhr)
         })
     }
 
