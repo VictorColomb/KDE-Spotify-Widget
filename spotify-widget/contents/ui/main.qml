@@ -84,7 +84,8 @@ PlasmoidItem {
         var key = trackName + "|" + artistName
         if (!(showLyrics || showPanelLyrics) || !hasTrack || key === lyricsKey) return
         lyricsKey  = key
-        lyricsOffsetMs = 0   // a sync error belongs to one track's LRC file
+        // a sync error belongs to one track's LRC file, so offsets are per track
+        lyricsOffsetMs = JSON.parse(Plasmoid.configuration.lyricsOffsets || "{}")[key] || 0
         lyricLines = []
         lyrics     = "Loading…"
         var xhr = new XMLHttpRequest()
@@ -105,6 +106,12 @@ PlasmoidItem {
             root.lyrics = text !== "" ? text : (xhr.status === 200 ? "No lyrics (instrumental?)." : "No lyrics found.")
         }
         xhr.send()
+    }
+    onLyricsOffsetMsChanged: {
+        if (lyricsKey === "") return
+        var m = JSON.parse(Plasmoid.configuration.lyricsOffsets || "{}")
+        if (lyricsOffsetMs === 0) delete m[lyricsKey]; else m[lyricsKey] = lyricsOffsetMs
+        Plasmoid.configuration.lyricsOffsets = JSON.stringify(m)
     }
     onShowLyricsChanged: fetchLyrics()
     onShowPanelLyricsChanged: fetchLyrics()

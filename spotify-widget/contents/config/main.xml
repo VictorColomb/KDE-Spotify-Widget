@@ -14,5 +14,9 @@
         <entry name="playlistId" type="String">
             <default></default>
         </entry>
+        <!-- Per-track lyrics sync offsets: JSON {"track|artist": ms}. -->
+        <entry name="lyricsOffsets" type="String">
+            <default>{}</default>
+        </entry>
     </group>
 </kcfg>
